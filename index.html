@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070c">
+<title>SK Vision — Android Optimized</title>
+<style>
+html,body{margin:0;min-height:100%;background:#05070c;color:#f4f7ff;font:16px system-ui,sans-serif}
+body{display:grid;place-items:center;padding:24px;box-sizing:border-box}
+main{max-width:520px;text-align:center}
+p{color:#bdc7d9;line-height:1.5}
+button{background:#5ee0ff;color:#001018;border:0;border-radius:999px;padding:14px 22px;font-weight:700;font-size:16px}
+#status{margin-top:14px;color:#9fe9ff;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h2>SK Vision · Android Optimized</h2>
+<p>Preparing the Android-tuned version. Keep this tab open and allow the camera when prompted.</p>
+<button id="start">Load optimized SK Vision</button>
+<div id="status">Ready</div>
+</main>
+<script>
+const SOURCE = "https://raw.githubusercontent.com/Sudhakaran7/SK-Vision/main/index.html";
+const statusEl = document.getElementById("status");
+document.getElementById("start").addEventListener("click", async () => {
+  const button = document.getElementById("start");
+  button.disabled = true;
+  statusEl.textContent = "Downloading original project…";
+  try {
+    const response = await fetch(SOURCE, {cache:"no-store"});
+    if (!response.ok) throw new Error("GitHub returned " + response.status);
+    let code = await response.text();
+
+    const replacements = [
+      [
+        "const DPR = Math.min(devicePixelRatio || 1, 2);",
+        "const DPR = Math.min(devicePixelRatio || 1, 1.25);"
+      ],
+      [
+        "const gl = new THREE.WebGLRenderer({canvas: $('#gl'), alpha: true, antialias: true});",
+        "const gl = new THREE.WebGLRenderer({canvas: $('#gl'), alpha: true, antialias: false, powerPreference: 'high-performance'});"
+      ],
+      [
+        "runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minTrackingConfidence: .5});",
+        "runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: .5, minTrackingConfidence: .5});"
+      ],
+      [
+        "const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 1280}, height: {ideal: 720}}});",
+        "const s = await navigator.mediaDevices.getUserMedia({audio: false, video: {facingMode: {ideal: 'environment'}, width: {ideal: 960}, height: {ideal: 540}, frameRate: {ideal: 30, max: 30}}});"
+      ],
+      [
+        "addEventListener('deviceorientation', e => { if (e.alpha != null) ori = e; });",
+        "addEventListener('deviceorientation', e => { if (e.beta != null && e.gamma != null) ori = e; });"
+      ],
+      [
+        "E.set(ori.beta * d, ori.alpha * d, -ori.gamma * d, 'YXZ');",
+        "E.set(ori.beta * d, 0, -ori.gamma * d, 'YXZ');"
+      ],
+      [
+        "if (camera.quaternion.angleTo(qT) > 0.004) camera.quaternion.slerp(qT, 0.4);",
+        "if (camera.quaternion.angleTo(qT) > 0.004) camera.quaternion.slerp(qT, 0.18);"
+      ],
+      [
+        "Your iPhone as a mini mixed-reality headset.",
+        "Your phone as a mini mixed-reality headset."
+      ],
+      [
+        "Open this in Safari and allow camera, motion and location (for weather)",
+        "Open in Chrome and allow camera and motion. Good lighting helps hand tracking."
+      ],
+      [
+        "Open in Safari and allow camera access.",
+        "Open in Chrome and allow camera access."
+      ]
+    ];
+
+    for (const [before, after] of replacements) {
+      if (!code.includes(before)) throw new Error("The source has changed; safe patch stopped at: " + before.slice(0,70));
+      code = code.replace(before, after);
+    }
+
+    statusEl.textContent = "Optimizations applied. Starting SK Vision…";
+    document.open();
+    document.write(code);
+    document.close();
+  } catch (error) {
+    button.disabled = false;
+    statusEl.textContent = "Could not load/patch the project: " + error.message + ". Check internet and try again.";
+  }
+});
+</script>
+</body>
+</html>
